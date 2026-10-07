@@ -1,6 +1,6 @@
 ---
 name: workflow-investigate-bug
-description: "Forensic-only bug investigation workflow. Use when a bug is reported but you don't yet know the root cause. Strictly READ-ONLY: reproduces the bug with Playwright, captures video + screenshots + console + network logs, runs git log/blame to identify candidate regression commits, uses mcp__gitnexus-mageos__impact to enumerate everything that touches the suspect code path, scans var/log/ for related errors, optionally chains workflow-security-audit if security implications suspected. Output: a comprehensive .claude/investigations/<ticket>-<date>.md doc with reproduction steps, log evidence, candidate root causes ranked by likelihood, and a recommended fix-workflow handoff. Does NOT write a fix. After investigation completes, user decides whether to invoke workflow-build-feature (treats fix as a feature plan), do a hotfix, or escalate."
+description: "Forensic-only bug investigation workflow. Use when a bug is reported but you don't yet know the root cause. Strictly READ-ONLY: reproduces the bug with Playwright, captures video + screenshots + console + network logs, runs git log/blame to identify candidate regression commits, uses mcp__pb-codegraph__impact to enumerate everything that touches the suspect code path, scans var/log/ for related errors, optionally chains workflow-security-audit if security implications suspected. Output: a comprehensive .claude/investigations/<ticket>-<date>.md doc with reproduction steps, log evidence, candidate root causes ranked by likelihood, and a recommended fix-workflow handoff. Does NOT write a fix. After investigation completes, user decides whether to invoke workflow-build-feature (treats fix as a feature plan), do a hotfix, or escalate."
 disable-model-invocation: true
 ---
 
@@ -21,7 +21,7 @@ Ask user for:
 ## Pre-flight
 
 1. Confirm DDEV web container context (`hostname && pwd`).
-2. Verify gitnexus reachable: `curl -sS -o /dev/null -w '%{http_code}\n' -m 3 http://gitnexus:4747/`. If down, fall back to grep but warn output is shallower.
+2. Verify pb-codegraph reachable: `mcp__pb-codegraph__list_repos` returns non-empty. If down, fall back to grep but warn output is shallower.
 3. Verify Playwright present: `which yarn && test -d tests/m2-hyva-playwright`.
 4. Verify clean working tree (`git status --short`). If dirty, refuse — investigation needs a known-good base to diff against.
 
@@ -32,7 +32,7 @@ Ask user for:
 2. Reproduce the bug with Playwright + record video, screenshots, console, network
 3. Scan var/log/ for errors in the reproduction window
 4. Identify affected files from the reproduction (network requests, log file paths, error stack traces)
-5. For each affected symbol, mcp__gitnexus-mageos__impact → enumerate callers / dependents
+5. For each affected symbol, mcp__pb-codegraph__impact → enumerate callers / dependents
 6. git log + git blame on the affected files — identify candidate regression commits
 7. For each candidate regression commit, summarise the diff + correlation to the bug
 8. [OPTIONAL] If security implications suspected: invoke /proxiblue-skills:workflow-security-audit on the affected scope
@@ -101,9 +101,9 @@ From the network requests + stack traces, derive a list of PHP files involved. F
 
 For each: also check if there are recent commits touching it.
 
-### Step 5 — gitnexus impact propagation
+### Step 5 — pb-codegraph impact propagation
 
-For each affected symbol, run `mcp__gitnexus-mageos__impact <symbol>`. The returned callers/dependents are part of the "blast radius" — bugs are often in callers passing wrong input, not in the called code.
+For each affected symbol, run `mcp__pb-codegraph__impact <symbol>`. The returned callers/dependents are part of the "blast radius" — bugs are often in callers passing wrong input, not in the called code.
 
 Annotate the investigation: which callers exist; which were recently modified.
 
@@ -181,7 +181,7 @@ Investigator: Claude (workflow-investigate-bug)
 - <gap>
 - (or "nothing, hypothesis is evidence-complete")
 
-## Impact (from gitnexus)
+## Impact (from pb-codegraph)
 <table or list of affected symbols + their callers>
 
 ## Recommended next step

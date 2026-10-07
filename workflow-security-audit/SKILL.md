@@ -1,12 +1,12 @@
 ---
 name: workflow-security-audit
-description: "Security audit workflow for Magento custom code. Invokable standalone (audit the whole project's custom code) OR chained from /proxiblue-skills:workflow-build-feature as a quality gate (audit only the current branch's diff). Checks for: SQL injection (raw query strings without binding, $resource->getConnection()->query() with concatenation), XSS (unescaped output in .phtml, missing escapeHtml/escapeUrl), CSRF (form keys, missing form_key inputs), authentication bypass (admin controllers missing _isAllowed), file upload risks, command injection (shell_exec / exec / system / passthru / `backticks` with user input), insecure deserialization (unserialize on user data), hardcoded secrets/credentials, insecure direct object reference (route params reaching $resource->load without ACL), CSP violations, weak crypto. Returns structured STATUS (PASS / PASS-WITH-NOTES / BLOCKING) + findings list with file:line + severity + suggested fix. Uses gitnexus impact() to chase callers of risky symbols across the project. Composes the existing security-scan skill (basic patterns) + new gitnexus-aware checks."
+description: "Security audit workflow for Magento custom code. Invokable standalone (audit the whole project's custom code) OR chained from /proxiblue-skills:workflow-build-feature as a quality gate (audit only the current branch's diff). Checks for: SQL injection (raw query strings without binding, $resource->getConnection()->query() with concatenation), XSS (unescaped output in .phtml, missing escapeHtml/escapeUrl), CSRF (form keys, missing form_key inputs), authentication bypass (admin controllers missing _isAllowed), file upload risks, command injection (shell_exec / exec / system / passthru / `backticks` with user input), insecure deserialization (unserialize on user data), hardcoded secrets/credentials, insecure direct object reference (route params reaching $resource->load without ACL), CSP violations, weak crypto. Returns structured STATUS (PASS / PASS-WITH-NOTES / BLOCKING) + findings list with file:line + severity + suggested fix. Uses pb-codegraph impact() to chase callers of risky symbols across the project. Composes the existing security-scan skill (basic patterns) + new pb-codegraph-aware checks."
 disable-model-invocation: true
 ---
 
 # /proxiblue-skills:workflow-security-audit
 
-Security audit with Magento-specific patterns and gitnexus-aware impact propagation.
+Security audit with Magento-specific patterns and pb-codegraph-aware impact propagation.
 
 ## Invocation modes
 
@@ -30,7 +30,7 @@ Audits ONLY files changed in the current branch vs `live`. Returns structured ST
 
 1. Run `hostname && pwd` — confirm in DDEV web container.
 2. Run `git status --short` — note any uncommitted changes (don't refuse; audit-only is read-only).
-3. Verify gitnexus reachable: `curl -sS -o /dev/null -w '%{http_code}\n' -m 3 http://gitnexus:4747/`. If unreachable: continue with grep-only mode (skip impact checks).
+3. Verify pb-codegraph reachable: `mcp__pb-codegraph__list_repos` returns non-empty. If unreachable: continue with grep-only mode (skip impact checks).
 
 ## Visible todo list
 
@@ -47,7 +47,7 @@ Audits ONLY files changed in the current branch vs `live`. Returns structured ST
 10. Hardcoded secrets patterns
 11. CSP / inline script patterns
 12. Crypto pattern check
-13. For each finding's risky symbol, gitnexus impact() to surface affected callers
+13. For each finding's risky symbol, pb-codegraph impact() to surface affected callers
 14. Aggregate findings by severity, build STATUS verdict
 15. Write findings doc (standalone mode) OR return chain handoff (diff mode)
 ```
@@ -165,9 +165,9 @@ DES|3DES|ECB
 
 For password / token hashing usage → **Critical**. For non-security uses (e.g., cache key generation) → no finding.
 
-### Step 13 — Gitnexus impact propagation
+### Step 13 — pb-codegraph impact propagation
 
-For each Critical/Important finding's symbol, run `mcp__gitnexus-mageos__impact` to identify callers. Annotate each finding with:
+For each Critical/Important finding's symbol, run `mcp__pb-codegraph__impact` to identify callers. Annotate each finding with:
 
 ```
 File: app/code/Foo/Bar/Controller/Index.php:42
@@ -205,7 +205,7 @@ Write `.claude/security-audit/<YYYYMMDD-HHMM>.md`:
 
 Scope: <full | diff against live>
 Files scanned: <N>
-Gitnexus available: <yes/no>
+pb-codegraph available: <yes/no>
 
 ## Critical (N)
 1. <file:line> — <issue>

@@ -61,7 +61,7 @@ Spawns a coordinated team of Claude Code agents based on pre-built team template
 **Plus**: Moderator (opus) — adopts the devils-advocate stance and synthesizes a cross-trio report.
 **Flow**: 21 specialists investigate in parallel → each trio reaches 2-of-3 consensus PASS/FAIL/NEEDS-REVIEW → Moderator sweeps for cross-trio compound vulnerabilities → final overall verdict
 **Skills woven in**: workflow-security-audit, security-scan, server-scan, database-query-analysis, magento-diagnostic, code-quality-audit, audit-loop (post-audit fix loop).
-**Agents woven in**: devils-advocate (moderator mindset), gitnexus-reviewer (static-analyst impact propagation), standards-enforcer (defensive-auditor pass-then-verify discipline).
+**Agents woven in**: devils-advocate (moderator mindset), codegraph-reviewer (static-analyst impact propagation), standards-enforcer (defensive-auditor pass-then-verify discipline).
 **Cost**: 22 opus/sonnet agents in parallel — expensive. Use the lighter `audit` team for everyday spot checks.
 **Output**: Per-trio verdicts + cross-trio compound findings + overall PASS/FAIL/NEEDS-REVIEW report. No code written.
 

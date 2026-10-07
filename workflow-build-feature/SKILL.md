@@ -1,6 +1,6 @@
 ---
 name: workflow-build-feature
-description: "PER-TICKET BUILD workflow for shipping a Magento feature through plan + implement + review + verify + quality-gate stages — but STOPS at 'ready to deploy'. Does NOT push or deploy. The user runs /deploy-check separately when they're ready. Flow: prereq check (wires.json registry-driven, scales to N per-domain playbooks) → branch creation → /hcf:plan-create (devils-advocate consults wired playbooks: gitnexus, graphiti, …) → /manual-test-plan posts GitHub ticket comment → /hcf:plan-orchestrate (HCF native — gitnexus-reviewer runs as a pipeline.md post-implementation agent rather than per-task wrapper gate, after pb-gitnexus wrapper was retired in favour of pb-hcf wires) → handoff to /verify-feature (in a fresh thread per skill convention) → CHAINS /proxiblue-skills:workflow-security-audit as a quality gate → completion summary listing all gates passed/failed. Maintains visible TodoWrite list throughout. Pauses at every user-decision boundary. Assumes /proxiblue-skills:workflow-onboard-project has already run. Composable: future quality workflows (perf-audit, dependency-check) can be chained in by editing the QUALITY_GATES list in this skill."
+description: "PER-TICKET BUILD workflow for shipping a Magento feature through plan + implement + review + verify + quality-gate stages — but STOPS at 'ready to deploy'. Does NOT push or deploy. The user runs /deploy-check separately when they're ready. Flow: prereq check (wires.json registry-driven, scales to N per-domain playbooks) → branch creation → /hcf:plan-create (devils-advocate consults wired playbooks: codegraph, graphiti, …) → /manual-test-plan posts GitHub ticket comment → /hcf:plan-orchestrate (HCF native — codegraph-reviewer runs as a pipeline.md post-implementation agent rather than per-task wrapper gate) → handoff to /verify-feature (in a fresh thread per skill convention) → CHAINS /proxiblue-skills:workflow-security-audit as a quality gate → completion summary listing all gates passed/failed. Maintains visible TodoWrite list throughout. Pauses at every user-decision boundary. Assumes /proxiblue-skills:workflow-onboard-project has already run. Composable: future quality workflows (perf-audit, dependency-check) can be chained in by editing the QUALITY_GATES list in this skill."
 disable-model-invocation: true
 ---
 
@@ -19,7 +19,6 @@ Replaces ~5 sequential commands documented in Phase 1 of `~/claude-plugins-centr
    - `.claude/wires.json` (pb-hcf:wire registry; lists every per-domain playbook installed)
    - `<!-- pb-hcf:start -->` marker inside `.claude/CLAUDE.md`
    If any missing → refuse and tell user to run `/proxiblue-skills:workflow-onboard-project` first.
-   **Legacy fallback:** if `.claude/wires.json` is absent but `.claude/gitnexus.md` + `<!-- pb-gitnexus:start -->` are present, tell user to re-run `/pb-hcf:wire` to migrate the legacy fence (the wire skill auto-migrates) and then re-invoke this skill. Don't proceed on the legacy state.
 3. **Verify every wired playbook's reachability**, registry-driven:
    ```bash
    # For each entry in .claude/wires.json -> playbooks[]:
@@ -50,11 +49,11 @@ Each gate runs in sequence. If a gate produces blocking findings, the workflow s
 1. Verify onboarding artifacts present
 2. Verify every wired playbook reachable (loop .claude/wires.json registry)
 3. Create feature branch from live (after confirming clean working tree)
-4. /hcf:plan-create — generate plan + devils-advocate review (consults wired playbooks: gitnexus, graphiti, …)
+4. /hcf:plan-create — generate plan + devils-advocate review (consults wired playbooks: codegraph, graphiti, …)
 5. [USER REVIEW] Plan + devil's advocate findings — proceed/refine
 6. /manual-test-plan <ticket> <plan-path> — GH ticket comment + YAML
 7. [USER REVIEW] GH ticket comment posted — confirm scope
-8. /hcf:plan-orchestrate — HCF native orchestration; gitnexus-reviewer + workflow-security-audit run as pipeline.md post-implementation agents (no wrapper)
+8. /hcf:plan-orchestrate — HCF native orchestration; codegraph-reviewer + workflow-security-audit run as pipeline.md post-implementation agents (no wrapper)
 9. [PAUSE] Wait for orchestrator + summary
 10. [USER ACTION] Open a FRESH thread (skill convention) and invoke /verify-feature <ticket>
 11. [USER REVIEW] Verify-feature results — confirm all stories passing
@@ -81,7 +80,7 @@ If working tree dirty → STOP, tell user to stash or commit.
 /hcf:plan-create
 ```
 
-HCF asks its own questions about scope, tasks, etc. Pass through. The devils-advocate that runs at end of plan-create automatically consults every wired playbook via `.claude/CLAUDE.md` context — gitnexus for code-graph impact, graphiti for related decisions / discussed-but-not-built features in the same domain, and any future wires (security, playwright) as they ship.
+HCF asks its own questions about scope, tasks, etc. Pass through. The devils-advocate that runs at end of plan-create automatically consults every wired playbook via `.claude/CLAUDE.md` context — pb-codegraph for code-graph impact, graphiti for related decisions / discussed-but-not-built features in the same domain, and any future wires (security, playwright) as they ship.
 
 ### Step 5 — pause for plan review
 
@@ -120,9 +119,9 @@ Reply 'continue' if the scope matches your intent, or 'refine' to adjust.
 /hcf:plan-orchestrate
 ```
 
-Pass plan name. HCF orchestrates the full plan natively. The pb-gitnexus wrapper that previously gated per-task with the gitnexus-reviewer has been retired (it was creating parallel-dev drift with HCF upstream). The reviewer is now invoked via the project's `pipeline.md` `## post-implementation` slot instead — runs over the whole batch's diff at plan-end, no wrapping.
+Pass plan name. HCF orchestrates the full plan natively. The codegraph-reviewer is invoked via the project's `pipeline.md` `## post-implementation` slot — runs over the whole batch's diff at plan-end, no wrapping.
 
-If the project's `pipeline.md` lists `gitnexus-reviewer` (and/or `workflow-security-audit`) under `## post-implementation`, HCF picks them up natively in Phase 6 of plan-orchestrate. Pre-task gating is lost; trade-off accepted in exchange for not wrapping HCF.
+If the project's `pipeline.md` lists `codegraph-reviewer` (and/or `workflow-security-audit`) under `## post-implementation`, HCF picks them up natively in Phase 6 of plan-orchestrate. Pre-task gating is lost; trade-off accepted in exchange for not wrapping HCF.
 
 Wait for completion. Surface any pipeline.md agent findings from the orchestration output.
 

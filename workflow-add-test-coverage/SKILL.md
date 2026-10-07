@@ -1,6 +1,6 @@
 ---
 name: workflow-add-test-coverage
-description: "Coverage-fill workflow for untested code. Use when you have legacy/inherited Magento custom code that has no tests (or low coverage) and you want to systematically add unit + integration tests before refactoring or extending it. Process: identify target scope (a module, a class, or coverage gaps from var/coverage.xml), use mcp__gitnexus-mageos__find_symbol + impact to map all public methods needing coverage, build a mini-plan of test tasks per uncovered method, then invoke /pb-gitnexus:plan-orchestrate to drive tdd-worker through writing characterisation tests (RED-GREEN, no behaviour change), then re-run coverage to verify. Stops at 'tests written + green + coverage improved' — does NOT touch the production code being tested. Composable: can be chained from workflow-build-feature when the build touches a file with coverage < threshold."
+description: "Coverage-fill workflow for untested code. Use when you have legacy/inherited Magento custom code that has no tests (or low coverage) and you want to systematically add unit + integration tests before refactoring or extending it. Process: identify target scope (a module, a class, or coverage gaps from var/coverage.xml), use mcp__pb-codegraph__find_symbol + impact to map all public methods needing coverage, build a mini-plan of test tasks per uncovered method, then invoke /hcf:plan-orchestrate to drive tdd-worker through writing characterisation tests (RED-GREEN, no behaviour change), then re-run coverage to verify. Stops at 'tests written + green + coverage improved' — does NOT touch the production code being tested. Composable: can be chained from workflow-build-feature when the build touches a file with coverage < threshold."
 disable-model-invocation: true
 ---
 
@@ -23,21 +23,21 @@ Ask the user which mode if not specified.
 
 1. Run `hostname && pwd && ls /var/www/html 2>/dev/null` to confirm DDEV web container.
 2. Verify pcov + PHPUnit working: `php -m | grep -qi pcov && vendor/bin/phpunit --version`.
-3. Verify gitnexus reachable: `curl -sS -o /dev/null -w '%{http_code}\n' -m 3 http://gitnexus:4747/`. If unreachable, refuse — this skill heavily depends on impact + find_symbol.
+3. Verify pb-codegraph reachable: `mcp__pb-codegraph__list_repos` returns non-empty. If unreachable, refuse — this skill heavily depends on impact + find_symbol.
 4. Verify `.claude/testing.md` documents the project's PHPUnit invocation conventions.
 
 ## Visible todo list
 
 ```
 1. Determine scope (interactive if not provided)
-2. Enumerate target classes / methods via gitnexus find_symbol
+2. Enumerate target classes / methods via pb-codegraph find_symbol
 3. For each method, query existing coverage (var/coverage.xml if present, else assume 0)
 4. Filter to UNCOVERED public methods (skip private — exercise via public surface)
 5. For each uncovered method, query impact() to understand call surface (helps design test inputs)
 6. Build a plan: one task per uncovered method, RED-GREEN characterisation
 7. [USER REVIEW] Plan summary — proceed/refine scope/skip-trivial
 8. Write plan to .claude/plans/coverage-<scope-slug>/_plan.md (HCF format)
-9. /pb-gitnexus:plan-orchestrate — drive tdd-worker through the tasks
+9. /hcf:plan-orchestrate — drive tdd-worker through the tasks
 10. After completion: re-run PHPUnit with --coverage-clover; compare before/after
 11. Print coverage delta summary + remaining gaps
 ```
@@ -61,7 +61,7 @@ Reply with the number + arg.
 
 ### Step 2 — enumerate symbols
 
-For mode 1/2: `mcp__gitnexus-mageos__find_symbol` on the class/module, get all public methods.
+For mode 1/2: `mcp__pb-codegraph__find_symbol` on the class/module, get all public methods.
 For mode 3: parse `var/coverage.xml`, find files where `<class>` coverage percent < threshold.
 For mode 4: `git diff --name-only origin/live | xargs <find_symbol per file>`.
 
@@ -75,7 +75,7 @@ Only public methods. Private methods are characterised through their public call
 
 ### Step 5 — impact analysis per method
 
-`mcp__gitnexus-mageos__impact` on each uncovered public method. Output informs test design:
+`mcp__pb-codegraph__impact` on each uncovered public method. Output informs test design:
 
 - Methods with many indirect callers → write tests that exercise the callers (broader characterisation)
 - Methods called only from a single place → write tests against the method directly with realistic input the caller would pass
@@ -106,10 +106,10 @@ Write to `.claude/plans/coverage-<scope-slug>/_plan.md` + per-task files.
 ### Step 9 — orchestrate
 
 ```
-/pb-gitnexus:plan-orchestrate
+/hcf:plan-orchestrate
 ```
 
-Pass the plan name. tdd-worker writes the tests; gitnexus-reviewer at each task verifies the test actually exercises the targeted code (coverage report gate catches over-mocked tests).
+Pass the plan name. tdd-worker writes the tests; codegraph-reviewer at each task verifies the test actually exercises the targeted code (coverage report gate catches over-mocked tests).
 
 ### Step 10 — coverage re-run
 
