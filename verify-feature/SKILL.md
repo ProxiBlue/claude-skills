@@ -201,29 +201,50 @@ the m2-hyva-playwright harness (verified empirically — passing `--output=` to
 a verify run produced empty dirs while real artifacts landed at the config
 path).
 
-**Real artifact location** for an `APP_NAME=pps TEST_BASE=<X>` run:
+**Real artifact location** for an `APP_NAME=pps TEST_BASE=<X>` run, relative
+to the REPO ROOT (not `tests/m2-hyva-playwright/`). `src/apps/pps` is a symlink
+to `tests/apps/pps`, and Node's `process.cwd()` returns the resolved path, so
+`../../../test-results` lands at `<repo>/test-results`:
 
 ```
-tests/m2-hyva-playwright/test-results/pps/pps-<X>/<spec-file>-<test-title-slug>-<project>/
+test-results/pps/pps-<X>[-<TEST_SUBSET>]/<spec-file>-<test-title-slug>-<project>/
 ```
 
 For `APP_NAME=pps TEST_BASE=checkout` running the tax-exempt spec, paths
 become:
 
 ```
-tests/m2-hyva-playwright/test-results/pps/pps-checkout/tax-exempt-checkout-<test-title-slug>-chromium/
+test-results/pps/pps-checkout/tax-exempt-checkout-<test-title-slug>-chromium/
 ```
 
-verify-feature MUST NOT pass `--output=` (it does nothing). To get a per-run
-isolated location, the implementation either:
-- Copies the per-test artifact dirs from the config outputDir into
-  `tests/m2-hyva-playwright/test-results/verify/<ticket>/<ISO-timestamp>/<story-slug>/`
-  after each Playwright invocation completes, OR
-- Resolves paths directly under the config outputDir and includes them in
-  the final ticket comment.
+`tests/m2-hyva-playwright/test-results/` is a DIFFERENT dir, and global-setup
+wipes it every run. Never look for verify artifacts there.
 
-The ISO-timestamp component (when used for snapshotting) is generated once at
-verify startup and reused across all stories in the run.
+### Snapshot after EVERY story — mandatory
+
+Playwright empties the config `outputDir` at the start of every run. Each
+per-story `-g` invocation therefore deletes the previous story's trace and
+video, and any later suite run (e.g. `test:all`) deletes the last one. The
+markdown report is overwritten per invocation too. (pps #539, 2026-10-08:
+three `-g` runs left zero `trace.zip`/`.webm` and a report holding only the
+last story.)
+
+Immediately after each Playwright invocation, pass or fail, BEFORE starting
+the next story, copy the bucket's per-test dirs and its `-reports/` dir into:
+
+```
+test-results/verify/<ticket>/<ISO-timestamp>/<story-slug>/
+```
+
+The ISO-timestamp is generated once at verify startup and reused across all
+stories in the run. Cite ONLY paths under that snapshot dir in the ticket
+comment, never paths under the live `outputDir`.
+
+verify-feature MUST NOT pass `--output=` (it does nothing).
+
+If a story's snapshot contains no `trace.zip`/`.webm`, write
+`Artifacts: none retained (<reason if known>)` for that story in the ticket
+comment. Never cite paths that do not exist.
 
 ### Command template
 
@@ -272,10 +293,10 @@ This skill MUST NOT loop or auto-retry. First failure stops execution.
 
 On first non-zero Playwright exit code:
 
-1. Resolve artifact paths under the config outputDir (NOT `--output=`, which
-   Playwright ignores in this harness):
+1. Snapshot the story (see "Snapshot after EVERY story"), then resolve
+   artifact paths inside the snapshot dir:
    ```
-   tests/m2-hyva-playwright/test-results/pps/pps-<TEST_BASE>/<spec-test-slug>-<project>/
+   test-results/verify/<ticket>/<ISO-timestamp>/<story-slug>/<spec-test-slug>-<project>/
    ```
    Inside that directory:
    - Trace: `trace.zip` (contains all `testInfo.attach()` named captures)
