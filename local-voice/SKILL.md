@@ -50,7 +50,7 @@ The narration file (same format pdftovec has always used; extra keys such as `vo
 
 **Speed:** about 2x real time on the GPU, so a 2.5-minute narration takes about 5 minutes. Lines already voiced are cached on the host, so a re-run after a timing change only voices the changed lines. If Ollama holds the GPU the service falls back to the CPU on its own: same voice, but 10 to 27x real time (up to an hour for a guide video). So don't voice during the Graphiti ingest (02:45 to 05:45 AWST); check `nvidia-smi` or just retry later if `/health` shows `"device": "cpu"`.
 
-**Options:** `--force` mixes even when lines overlap; `--pad-end auto` holds the last frame just long enough for the last line (this re-encodes the picture). `seed` defaults to 7, the seed of the approved voice; leave it.
+**Options:** `--force` mixes even when lines overlap; `--pad-end auto` holds the last frame just long enough for the last line (this re-encodes the picture). A Playwright `.webm` (VP8) goes straight in: the service re-encodes any codec an mp4 can't hold to H.264, no flag needed. `seed` defaults to 7, the seed of the approved voice; leave it.
 
 ## Preview one line
 
