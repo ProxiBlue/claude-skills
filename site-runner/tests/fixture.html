@@ -1,0 +1,41 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fixture App</title>
+<style>[hidden]{display:none!important} body{font:14px sans-serif}</style></head>
+<body>
+<header role="banner">Studio <span id="bal">1,234</span> Ask AI</header>
+<main data-testid="workspace-root">
+  <button data-testid="model-select" aria-haspopup="menu" onclick="document.getElementById('menu').hidden=false">AI model A</button>
+  <div role="menu" id="menu" data-testid="model-select-menu" hidden>
+    <div role="menuitem" data-testid="model-select-option-A" onclick="setModel('A')">Model A 2</div>
+    <div role="menuitem" data-testid="model-select-option-B" onclick="setModel('B')">Model B 8</div>
+  </div>
+  <button data-testid="duration" onclick="document.getElementById('dur').hidden=false">10s</button>
+  <div role="dialog" id="dur" data-testid="duration-slider" hidden>Duration <span role="slider" aria-valuemin="4" aria-valuemax="30" aria-valuenow="10" tabindex="0"></span></div>
+  <label>Prompt <textarea aria-label="Prompt" id="prompt"></textarea></label>
+  <button data-testid="submit" id="submit">Generate 2</button>
+  <button data-testid="show-terms" onclick="document.getElementById('terms').hidden=false">terms</button>
+  <div role="dialog" id="terms" hidden>Accept our new terms to continue <button>Accept</button></div>
+  <section id="results"></section>
+</main>
+<script>
+  let n = 0;
+  function setModel(m) {
+    document.getElementById('menu').hidden = true;
+    document.querySelector('[data-testid=model-select]').textContent = 'AI model ' + m;
+    // the price re-renders late, like the real app
+    setTimeout(() => { document.getElementById('submit').textContent = 'Generate ' + (m === 'B' ? 8 : 2); }, 700);
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('menu').hidden = true; document.getElementById('dur').hidden = true; } });
+  document.getElementById('submit').onclick = () => {
+    const bal = document.getElementById('bal');
+    setTimeout(() => {
+      n += 1;
+      const d = document.createElement('div');
+      d.setAttribute('data-testid', 'result-' + n);
+      d.innerHTML = '<img src="/pixel.png" alt="result">';
+      document.getElementById('results').appendChild(d);
+      bal.textContent = '1,232';
+    }, 1500);
+  };
+</script>
+</body></html>

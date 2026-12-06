@@ -55,6 +55,7 @@ To disable this plugin in a specific project, override `enabledPlugins.proxiblue
 - `github-analysis` — systematic ticket reproduction (URL substitution, DB sync, asset download)
 - `gold-buy-signal` — "should I buy gold now" yes/no + reason, consolidated from 3 public prediction sites via a deterministic host engine (`~/.config/gold-signal/`)
 - `publish-test-reports` — publish Playwright reports to per-client GitHub Pages
+- `site-runner` — build a deterministic runner that drives a website with no API (owner logs in once; Claude learns the layout; no AI at runtime; caps, popup guard, owner alerts). Kit + self-test in `site-runner/kit`, `site-runner/tests`; worked example: Zeely in pb-paperclip
 - `status-page-monitoring` — wire up UptimeRobot / external status feeds
 - `sync-vector-db` — refresh context-please / vector index after schema change
 - `wiki-docs` — capture custom site functionality in project wiki
