@@ -75,7 +75,13 @@ curl -s -X POST http://host.docker.internal:8811/synth -H 'Content-Type: applica
 
 ## Names it says wrong
 
-The voice has a shared pronunciation list on the host (today: reCAPTCHA, SVG). "Cricut" may come out as "cricket": listen to it. If a name comes out wrong, don't misspell it in your narration file. Ask a live host session (`SendMessage` to `host-ops`, first line `[peer-ask]`) to add it to the `lucas` pronunciation list, with the word and how it sounded. Every project then gets the fix.
+The voice has a shared pronunciation list on the host (today: reCAPTCHA, SVG, JPG/JPEG = "jay-peg"). "Cricut" may come out as "cricket": listen to it. If a name comes out wrong, don't misspell it in your narration file. Ask a live host session (`SendMessage` to `host-ops`, first line `[peer-ask]`) to add it to the `lucas` pronunciation list, with the word and how it sounded. Every project then gets the fix.
+
+**Acronyms, before every take** (Lucas 2026-12-15: "acronyms often get a popular vocal"; saying JPG letter by letter "is not human/normal"). The voice reads an unknown all-caps word letter by letter. Scan your narration for all-caps words and ask of each: do people say it as a word?
+- Said as a word (JPG = "jay-peg"): it belongs in the pronunciation list.
+- Said as letters (PNG, PDF, DXF, SVG; Lucas confirmed): it belongs in the voice's `spelled.json`, the list of acronyms checked and right as letters.
+
+`narrate.py` does the scan for you: it prints `narrate: acronyms not reviewed for voice lucas: ...` before voicing (it still voices). Don't ignore that line. For each word named, decide which list it goes in and ask `host-ops` (`[peer-ask]`) to add it, then re-run. If you are unsure how people say it, ask Lucas rather than guess.
 
 ## Don't
 
