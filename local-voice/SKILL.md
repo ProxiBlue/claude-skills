@@ -9,6 +9,8 @@ Every voice-over goes through one shared service on the host: `voice-local`. It 
 
 The owner rules on videos still apply: every video is voiced (never silent, never captions-only), and Lucas watches it before anything is uploaded (uploads go private first).
 
+**Feature how-to videos are go-live work (Lucas 2026-12-08).** Record and voice them only from the final committed build, after the full suite, the commit and `/verify-feature`, never as a task in the middle of a plan: the feature can still change during the build. At the merge to live or uat, `/deploy-check` asks "make video tutorial / video docs?". The list lives in the plan's `_golive.md`. Promo, channel and marketing videos that are not a feature walkthrough are not affected.
+
 ## Where it is
 
 | From | URL |
