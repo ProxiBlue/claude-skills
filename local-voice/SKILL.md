@@ -54,6 +54,18 @@ The narration file (same format pdftovec has always used; extra keys such as `vo
 
 **Options:** `--force` mixes even when lines overlap; `--pad-end auto` holds the last frame just long enough for the last line (this re-encodes the picture). A Playwright `.webm` (VP8) goes straight in: the service re-encodes any codec an mp4 can't hold to H.264, no flag needed. `seed` defaults to 7, the seed of the approved voice; leave it.
 
+**Last words (2026-12-17):** the service listens to every clip's ending. A clip whose last word is not heard is re-voiced on its own (up to 2 times). After the save, the client may print `listen to lines 3:weak,7:miss`: the ending is short, quiet, or still missed. Play those lines before you show Lucas. Don't trim, pad or re-cut clips yourself: report a bad line to `host-ops` (`[peer-ask]`) with the line text.
+
+## Whole script in one take
+
+When the picture can follow the voice (slides, screen recordings you cut afterwards), voice the whole script in one pass. Sentence ends come out cleaner than line by line:
+
+```bash
+python3 /tmp/narrate.py take specs/my-video.narration.json out/my-video.voice.wav
+```
+
+It writes `my-video.voice.wav` plus `my-video.voice.lines.json`: each line's `start`/`end` second in the take. Fit each scene to those times, then mux the wav with the picture yourself (or set each `at` to the line's `start` and run `/narrate`). `at` in the file is ignored here. Lines marked `<- check` were not fully heard: listen to them. A 100-second script takes about 4 minutes on the GPU; the take is cached, so a re-run of the same text is instant.
+
 ## Preview one line
 
 ```bash
